@@ -166,7 +166,7 @@ a { color: var(--accent); }
   display: none; align-items: center; gap: var(--space-2);
   font-size: var(--text-sm); color: var(--fg-2);
   border: 1px solid var(--border); border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-3); max-width: 32ch;
+  padding: var(--space-1) var(--space-3); max-width: 24ch;
 }
 .save-chip .icon { color: var(--muted); }
 .save-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-xs); unicode-bidi: isolate; }
@@ -213,6 +213,8 @@ body.has-save .save-chip { display: inline-flex; }
 }
 .btn.secondary:hover { background: var(--bg); border-color: var(--accent); color: var(--fg); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Topbar "star on GitHub" link — accent star echoes the brand icon. */
+.btn-star .icon { color: var(--accent); }
 
 /* ---------- search field (kit recipe) ---------- */
 .search {
@@ -580,6 +582,9 @@ footer p { margin: var(--space-1) 0; }
   /* Icon-only reload button; its accessible name comes from data-i18n-aria. */
   #btn-reload span { display: none; }
   #btn-reload { padding: 0 var(--space-3); }
+  /* Icon-only star link too; same accessible-name source. */
+  #btn-star span { display: none; }
+  #btn-star { padding: 0 var(--space-3); }
 }
 @media (max-width: 600px) {
   .container { width: min(var(--container-max), calc(100vw - var(--container-gutter-phone) * 2)); }
@@ -668,6 +673,9 @@ footer p { margin: var(--space-1) 0; }
     <path d="m19 5-8 8"/>
     <path d="M19 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18V6.5A1.5 1.5 0 0 1 6.5 5H11"/>
   </symbol>
+  <symbol id="i-star" viewBox="0 0 24 24">
+    <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+  </symbol>
 </svg>
 
 <header class="topbar">
@@ -676,6 +684,10 @@ footer p { margin: var(--space-1) 0; }
       <svg class="icon brand-icon" aria-hidden="true"><use href="#i-card"/></svg>
       <h1 data-i18n="app.title">GwentHunter</h1>
     </div>
+    <a class="btn secondary btn-star" id="btn-star" href="https://github.com/rottingcorpse/gwent-hunter" target="_blank" rel="noopener noreferrer" data-i18n-aria="topbar.star" aria-label="Star">
+      <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+      <span data-i18n="topbar.star">Star</span>
+    </a>
     <div class="spacer"></div>
     <span class="save-chip" id="save-chip" hidden data-i18n-title="topbar.loadedSave" title="Loaded save">
       <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>
