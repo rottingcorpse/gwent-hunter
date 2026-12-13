@@ -627,7 +627,6 @@ function renderFooter() {
     'GwentTracker': 'https://github.com/vishalgupta-git/GwentTracker',
     'rfvgyhn/gwent-tracker': 'https://github.com/rfvgyhn/gwent-tracker',
     'rfvgyhn/W3SavegameEditor': 'https://github.com/rfvgyhn/W3SavegameEditor',
-    'OpenDesign': 'https://opendesign.dev',
   }))
 }
 
