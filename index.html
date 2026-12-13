@@ -3,8 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GwentHunter — Witcher 3</title>
+<title>GwentHunter — Witcher 3 Gwent Card Checker</title>
 <meta name="description" content="Load a Witcher 3 save and see which Gwent cards you still need for the Collect 'Em All achievement, and where to get them.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#131314">
+<link rel="canonical" href="https://rottingcorpse.github.io/gwent-hunter/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GwentHunter">
+<meta property="og:title" content="GwentHunter — Witcher 3 Gwent Card Checker">
+<meta property="og:description" content="Load a Witcher 3 save and see which Gwent cards you still need for the Collect 'Em All achievement, and where to get them.">
+<meta property="og:url" content="https://rottingcorpse.github.io/gwent-hunter/">
+<meta property="og:image" content="https://rottingcorpse.github.io/gwent-hunter/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GwentHunter — Witcher 3 Gwent card checker">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GwentHunter — Witcher 3 Gwent Card Checker">
+<meta name="twitter:description" content="Load a Witcher 3 save and see which Gwent cards you still need for the Collect 'Em All achievement, and where to get them.">
+<meta name="twitter:image" content="https://rottingcorpse.github.io/gwent-hunter/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "GwentHunter",
+  "url": "https://rottingcorpse.github.io/gwent-hunter/",
+  "description": "Load a Witcher 3 save and see which Gwent cards you still need for the Collect 'Em All achievement, and where to get them.",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript; runs entirely in your browser",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
 <style>
 /* design-systems/material — Material Design 3 DARK scheme.
  * Structure and component recipes follow material/tokens.css + kit.html;
@@ -669,12 +700,12 @@ footer p { margin: var(--space-1) 0; }
     <div class="hero-card">
       <h2 data-i18n="hero.h2">Which Gwent cards are you still missing?</h2>
       <p class="lead" data-i18n="hero.lead">Drop in a Witcher&nbsp;3 save file and get the list of cards you still need for the <em>Collect ’Em All</em> achievement — with every merchant, player and quest that hands them out, plus warnings about cards you can permanently miss.</p>
-      <div class="dropzone" id="dropzone" role="button" tabindex="0" data-i18n-aria="hero.uploadAria" aria-label="Upload a Witcher 3 save file">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0">
         <svg class="icon lg dz-icon" aria-hidden="true"><use href="#i-upload"/></svg>
         <div><strong class="strong" data-i18n="hero.dropTitle">Drop your .sav file here</strong></div>
         <p data-i18n="hero.dropAlt">or click to browse — files from Documents\The Witcher 3\gamesaves (Steam, GOG or Epic)</p>
       </div>
-      <input class="file-input" type="file" id="file-input" tabindex="-1" accept=".sav,application/octet-stream">
+      <input class="file-input" type="file" id="file-input" tabindex="-1" accept=".sav,application/octet-stream" data-i18n-aria="hero.uploadAria" aria-label="Upload a Witcher 3 save file">
       <p class="fineprint">
         <span data-i18n="hero.fineprint">Works with saves from the 4.0 next-gen update and the 5.0 Remastered edition.</span><br>
         <span data-i18n="hero.privacy">Your save is parsed entirely in your browser — it never leaves this device.</span>
