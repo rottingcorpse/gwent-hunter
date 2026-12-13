@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GwentHunter — Witcher 3</title>
+<meta name="description" content="Load a Witcher 3 save and see which Gwent cards you still need for the Collect 'Em All achievement, and where to get them.">
+<style>
+/* design-systems/material — Material Design 3 DARK scheme.
+ * Structure and component recipes follow material/tokens.css + kit.html;
+ * color values are the documented M3 dark-theme baseline (surface
+ * container ladder #131314 → #1e1f20 → #282a2c, on-surface #e3e3e3,
+ * outline #444746) with the Google-blue primary family (#8ab4f8). */
+:root {
+  --bg: #131314;
+  --surface: #1e1f20;
+  --surface-warm: #282a2c;
+  --fg: #e3e3e3;
+  --fg-2: #c4c7c5;
+  --muted: #9aa0a6;
+  --meta: #8ab4f8;
+  --border: #444746;
+  --border-soft: #2d2f31;
+  /* Functional boundaries (inputs, chips, dropzone) need 3:1 per SC 1.4.11;
+     decorative card borders keep the subtler --border. */
+  --input-border: #6f7377;
+  --accent: #8ab4f8;
+  --accent-on: #202124;
+  --accent-hover: color-mix(in oklab, var(--accent), white 8%);
+  --accent-active: color-mix(in oklab, var(--accent), white 16%);
+  --success: #81c995;
+  --warn: #fdd663;
+  --danger: #f28b82;
+  --font-display: "Google Sans", Roboto, Arial, sans-serif;
+  --font-body: Roboto, Arial, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, Menlo, monospace;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 48px;
+  --text-4xl: 64px;
+  --leading-body: 1.5;
+  --leading-tight: 1.12;
+  --tracking-display: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --section-y-desktop: 96px;
+  --section-y-tablet: 68px;
+  --section-y-phone: 48px;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 3px 8px rgba(0, 0, 0, 0.45);
+  --focus-ring: 0 0 0 4px rgba(138, 180, 248, 0.30);
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --container-max: 1200px;
+  --container-gutter-desktop: 36px;
+  --container-gutter-tablet: 24px;
+  --container-gutter-phone: 16px;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+/* The hidden attribute must win over component display rules. */
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+.container {
+  width: min(var(--container-max), calc(100vw - var(--container-gutter-desktop) * 2));
+  margin: 0 auto;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: var(--tracking-display); margin: 0; }
+a { color: var(--accent); }
+
+/* focus: 2px accent outline, offset onto the light page (3.9:1, visible) */
+:where(button, input, select, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- icons (monoline, inherits currentColor) ---------- */
+.icon {
+  width: 1.2em; height: 1.2em; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.icon.lg { width: 44px; height: 44px; stroke-width: 1.4; }
+.icon.brand-icon { width: 26px; height: 26px; color: var(--accent); }
+
+/* ---------- top app bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+}
+.topbar .container {
+  display: flex; align-items: center; gap: var(--space-4);
+  min-height: 64px; padding-top: var(--space-2); padding-bottom: var(--space-2);
+}
+.brand { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.brand h1 {
+  font-size: var(--text-lg); font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.topbar .spacer { flex: 1; }
+
+.save-chip {
+  display: none; align-items: center; gap: var(--space-2);
+  font-size: var(--text-sm); color: var(--fg-2);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3); max-width: 32ch;
+}
+.save-chip .icon { color: var(--muted); }
+.save-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-xs); unicode-bidi: isolate; }
+body.has-save .save-chip { display: inline-flex; }
+
+.lang-picker { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
+.lang-picker select {
+  /* Explicit height: collapsed selects are fixed-height controls; without it
+     some engines render the select as an expanded listbox. */
+  width: auto; height: 40px; box-sizing: border-box;
+  min-width: 0;
+  background: var(--surface); color: var(--fg);
+  border: 1px solid var(--input-border); border-radius: var(--radius-md);
+  font: 500 var(--text-sm) var(--font-body);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer; max-width: 11rem;
+}
+.lang-picker select:hover { border-color: var(--accent); }
+
+/* ---------- buttons (kit recipe: 44px min-height, 12px radius, 750 weight) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px;
+  white-space: nowrap;
+  background: var(--accent); color: var(--accent-on);
+  border: 1px solid var(--accent); border-radius: var(--radius-md);
+  font: 700 var(--text-sm) var(--font-body);
+  padding: 0 var(--space-5);
+  cursor: pointer; text-decoration: none;
+  transition: background var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
+}
+.btn:hover { background: var(--accent-hover); }
+.btn:active { background: var(--accent-active); }
+/* Filled accent button: the accent ring would sit on accent (1:1). Two-tone
+ * ring — dark hugging ring against the fill (8.8:1), accent outline on the
+ * page beyond it — so focus is perceivable in every context. */
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.btn.secondary {
+  background: var(--surface); color: var(--fg-2); border-color: var(--border);
+}
+.btn.secondary:hover { background: var(--bg); border-color: var(--accent); color: var(--fg); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- search field (kit recipe) ---------- */
+.search {
+  width: auto; min-width: 240px; min-height: 44px;
+  background: var(--surface); color: var(--fg);
+  border: 1px solid var(--input-border); border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  font: var(--text-sm) var(--font-body);
+}
+.search::placeholder { color: var(--muted); }
+.search:hover { border-color: var(--accent); }
+
+/* ---------- sections ---------- */
+.section { margin: var(--space-8) 0; }
+.sec-head {
+  font-size: var(--text-xl); font-weight: 600; color: var(--fg);
+  margin-bottom: var(--space-4);
+  display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap;
+}
+.sec-head .icon { align-self: center; }
+.sec-head .icon.warn-icon { color: var(--warn); }
+.sec-head .count {
+  font-family: var(--font-body); font-size: var(--text-sm);
+  color: var(--muted); font-weight: 400;
+}
+.eyebrow {
+  color: var(--accent); font-size: var(--text-xs); font-weight: 750;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.card, .panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.panel { padding: var(--space-6); }
+.fineprint { color: var(--muted); font-size: var(--text-xs); }
+
+/* ---------- Material 3 primary tabs (sticky under the topbar) ---------- */
+.tabbar {
+  position: sticky; top: 65px; z-index: 15;
+  display: flex; gap: var(--space-1);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
+  overflow-x: auto; scrollbar-width: thin;
+}
+.tab {
+  position: relative;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: 48px; flex: none;
+  padding: 0 var(--space-4);
+  background: none; border: 0; cursor: pointer;
+  color: var(--fg-2); font: 500 var(--text-sm) var(--font-body);
+  white-space: nowrap;
+  transition: color var(--motion-fast) var(--ease-standard);
+}
+.tab:hover { color: var(--fg); }
+/* 3px rounded indicator under the selected tab (M3 primary tabs). */
+.tab::after {
+  content: ''; position: absolute; left: var(--space-3); right: var(--space-3); bottom: 0;
+  height: 3px; border-radius: var(--radius-pill);
+  background: transparent;
+  transition: background var(--motion-fast) var(--ease-standard);
+}
+.tab[aria-selected="true"] { color: var(--accent); }
+.tab[aria-selected="true"]::after { background: var(--accent); }
+.tab-n {
+  font-size: var(--text-xs); color: var(--muted);
+  background: var(--surface-warm); border-radius: var(--radius-pill);
+  padding: 1px 8px; font-variant-numeric: tabular-nums;
+}
+.tab[aria-selected="true"] .tab-n { color: var(--accent); }
+.tab-n.warn-n { color: var(--warn); background: color-mix(in oklab, var(--warn), transparent 88%); }
+/* Overview stacks progress → warnings → incomplete; separate the blocks. */
+#sec-overview > * + * { margin-top: var(--space-8); }
+
+/* ---------- upload hero ---------- */
+.hero { padding: var(--section-y-tablet) 0; display: grid; place-items: center; }
+.hero-card {
+  width: min(640px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-12) var(--space-8);
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+.hero-card h2 {
+  font-size: var(--text-2xl); font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+.hero-card .lead { color: var(--muted); font-size: var(--text-lg); margin: 0 0 var(--space-8); }
+.dropzone {
+  border: 1px dashed var(--input-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-8) var(--space-4);
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard);
+}
+.dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--surface-warm); }
+.dropzone .dz-icon { color: var(--accent); margin-bottom: var(--space-3); }
+.dropzone p { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--text-sm); }
+.dropzone .strong { color: var(--fg); font-weight: 600; }
+.file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hero .fineprint { margin-top: var(--space-6); color: var(--muted); font-size: var(--text-xs); }
+
+/* ---------- status / errors ---------- */
+.status { margin: var(--space-6) 0; }
+/* When empty (the normal loaded state) its top margin would collapse through
+ * <main> and shove the whole column 24px below the topbar. Zero it out. */
+.status:empty { margin: 0; }
+.banner {
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; gap: var(--space-3); align-items: flex-start;
+}
+.banner .icon { margin-top: 2px; }
+.banner.error { border-color: color-mix(in oklab, var(--danger), transparent 55%); background: color-mix(in oklab, var(--danger), transparent 95%); }
+.banner.error .icon { color: var(--danger); }
+.banner.loading { color: var(--fg-2); }
+.spinner {
+  width: 18px; height: 18px; flex: none; margin-top: 2px;
+  border: 2px solid var(--border); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- progress card ---------- */
+.progress-card { padding: var(--space-6); display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
+.ph-number {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl); font-weight: 600; line-height: var(--leading-tight);
+  color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ph-number .ph-total { font-size: var(--text-xl); color: var(--muted); font-weight: 400; }
+.ph-info { flex: 1; min-width: 260px; }
+.ph-label {
+  color: var(--muted); font-size: var(--text-xs); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--space-2);
+}
+.progress-track { height: 4px; background: var(--border); border-radius: var(--radius-pill); overflow: hidden; }
+.progress-fill {
+  height: 100%; width: 0%; background: var(--accent);
+  border-radius: var(--radius-pill);
+  transition: width var(--motion-base) var(--ease-standard);
+}
+.progress-label {
+  display: flex; justify-content: space-between; gap: var(--space-3);
+  color: var(--muted); font-size: var(--text-sm); margin-top: var(--space-2);
+}
+.metric-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4); margin-top: var(--space-4);
+}
+.metric {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: var(--space-4) var(--space-5);
+}
+.metric strong { display: block; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.metric.danger strong { color: var(--danger); }
+.metric.warn strong { color: var(--warn); }
+.metric.ok strong { color: var(--success); }
+.metric span { display: block; color: var(--muted); font-size: var(--text-sm); margin-top: var(--space-1); }
+
+/* ---------- missable warnings ---------- */
+.missable-card {
+  background: var(--surface);
+  border: 1px solid color-mix(in oklab, var(--warn), transparent 55%);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-3);
+}
+.missable-card.severe { border-color: color-mix(in oklab, var(--danger), transparent 50%); }
+.missable-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.missable-head .quest { font-weight: 600; color: var(--fg); }
+.missable-head .region { color: var(--muted); font-size: var(--text-sm); }
+.badge {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  font-size: var(--text-xs); font-weight: 600;
+  border-radius: var(--radius-pill); padding: 2px 10px;
+  border: 1px solid var(--border); color: var(--fg-2);
+}
+.badge .icon { width: 1.1em; height: 1.1em; }
+.badge.possible {
+  color: var(--warn);
+  border-color: color-mix(in oklab, var(--warn), transparent 55%);
+  background: color-mix(in oklab, var(--warn), transparent 92%);
+}
+.badge.passed {
+  color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger), transparent 55%);
+  background: color-mix(in oklab, var(--danger), transparent 94%);
+}
+.badge.unknown { color: var(--muted); }
+.badge.missable {
+  color: color-mix(in oklab, var(--warn), black 35%);
+  border-color: color-mix(in oklab, var(--warn), transparent 55%);
+}
+.badge.type { color: var(--fg-2); }
+.badge.src { color: var(--accent); border-color: color-mix(in oklab, var(--accent), transparent 60%); }
+.badge.src-bw { color: var(--success); border-color: color-mix(in oklab, var(--success), transparent 60%); }
+.missable-body { margin-top: var(--space-2); color: var(--fg-2); font-size: var(--text-sm); }
+.missable-body .cards { color: var(--fg); }
+.missable-body .cutoff-line { color: var(--muted); margin-top: var(--space-1); }
+.missable-card details { margin-top: var(--space-2); }
+.missable-card summary { cursor: pointer; color: var(--accent); font-size: var(--text-sm); font-weight: 500; }
+.missable-card details p, .missable-card details li { color: var(--fg-2); font-size: var(--text-sm); }
+
+/* ---------- toolbar & filter chips ---------- */
+.toolbar {
+  display: flex; flex-wrap: wrap; gap: var(--space-3);
+  align-items: center; margin-bottom: var(--space-4);
+}
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  background: var(--surface); color: var(--fg-2);
+  border: 1px solid var(--input-border); border-radius: var(--radius-pill);
+  font: 500 var(--text-sm) var(--font-body);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-4); cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard);
+}
+.chip:hover { border-color: var(--accent); }
+.chip .chip-check { display: none; width: 1em; height: 1em; color: var(--accent); }
+.chip[aria-pressed="true"] {
+  background: var(--surface-warm); border-color: var(--accent);
+  color: var(--fg); font-weight: 600;
+}
+.chip[aria-pressed="true"] .chip-check { display: inline-block; }
+.toggle { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-2); font-size: var(--text-sm); cursor: pointer; min-height: 36px; }
+.toggle input { accent-color: var(--accent); width: 18px; height: 18px; }
+.toolbar .spacer { flex: 1; }
+/* DLC scope toggles live under the achievement fine print (overview tab). */
+.scope-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-top: var(--space-3); }
+
+/* ---------- card list (M3 list, dividers instead of per-item boxes) ---------- */
+.deck-group { margin-bottom: var(--space-6); }
+.deck-group h3 {
+  font-size: var(--text-sm); font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted);
+  margin-bottom: var(--space-2);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.deck-group h3 .n { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.list-card { overflow: hidden; }
+.card-row {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-soft);
+  align-items: start;
+}
+.card-row:last-child { border-bottom: 0; }
+.card-row .thumb {
+  width: 48px; height: auto; border-radius: var(--radius-sm);
+  background: var(--bg); border: 1px solid var(--border-soft);
+}
+.card-row .thumb.placeholder, table.collection img.mini.placeholder {
+  aspect-ratio: 280 / 529; display: grid; place-items: center; color: var(--muted);
+}
+.card-row .name-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.card-row .name-line .card-pill { font-weight: 600; color: var(--fg); font-size: var(--text-base); }
+.loc-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.loc-list li { color: var(--fg-2); font-size: var(--text-sm); display: flex; gap: var(--space-2); align-items: baseline; }
+.loc-list .kind { flex: none; width: 1.5em; text-align: center; color: var(--accent); align-self: center; }
+.loc-list .note { color: var(--muted); font-size: var(--text-xs); }
+.loc-list .where { color: var(--muted); }
+.empty-note { color: var(--muted); font-style: italic; }
+.done-banner {
+  display: flex; align-items: center; gap: var(--space-3);
+  color: var(--success); font-weight: 600; padding: var(--space-4);
+}
+.done-banner .icon { width: 1.8em; height: 1.8em; }
+
+/* ---------- route ---------- */
+.region-card { margin-bottom: var(--space-4); }
+.region-card h3 { margin-bottom: var(--space-1); font-size: var(--text-lg); font-weight: 600; color: var(--fg); }
+.region-card .rc-count { color: var(--muted); font-size: var(--text-sm); margin-bottom: var(--space-3); }
+.stop { border-top: 1px solid var(--border-soft); padding: var(--space-3) 0; }
+.stop:first-of-type { border-top: 0; }
+.stop .who { font-weight: 600; color: var(--fg); }
+.stop .place { color: var(--muted); font-size: var(--text-sm); }
+.stop .kinds { margin-inline-start: var(--space-2); display: inline-flex; gap: var(--space-1); }
+.stop .cards { margin-top: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.card-pill {
+  display: inline-flex; align-items: center; vertical-align: middle;
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  padding: 2px 12px; font-size: var(--text-sm); color: var(--fg-2);
+  background: var(--surface);
+}
+/* Pills sharing a line with text or badges need a little separation. */
+.missable-body .cards .card-pill, table.collection .cell-name .card-pill {
+  margin-inline-end: var(--space-2);
+}
+.card-pill.missable {
+  border-color: color-mix(in oklab, var(--warn), transparent 50%);
+  color: var(--warn);
+}
+/* Hover/focus preview for route card pills — one shared node, positioned in JS. */
+.pill-pop {
+  position: fixed; z-index: 90; width: 184px; padding: 8px;
+  background: var(--surface-warm); border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.pill-pop img { display: block; width: 100%; height: auto; aspect-ratio: 280 / 529; border-radius: var(--radius-sm); background: var(--bg); }
+.pill-pop-name { margin-top: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--fg); text-align: center; }
+
+/* ---------- collection (collapsible panel) ---------- */
+.table-panel { overflow: auto; max-height: 70vh; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); }
+table.collection { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+table.collection th {
+  text-align: start; color: var(--muted); font-weight: 600; font-size: var(--text-xs);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  padding: var(--space-3); border-bottom: 1px solid var(--border);
+}
+/* Sticky headers only inside the scrollable panel — a viewport-sticky header
+   on an unwrapped table would pin under the topbar and read as overlap. */
+.table-panel th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+table.collection td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-soft); vertical-align: middle; color: var(--fg-2); }
+table.collection tr.missing-row td { color: var(--fg-2); }
+table.collection tr.missing-row .cell-name { color: var(--fg); font-weight: 600; }
+table.collection img.mini { width: 34px; height: auto; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border-soft); }
+.status-ok { color: var(--success); font-weight: 600; }
+.status-part { color: var(--warn); font-weight: 600; }
+.status-miss { color: var(--danger); font-weight: 600; }
+.faction-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+.faction-bar .fb-label { display: flex; justify-content: space-between; font-size: var(--text-sm); color: var(--fg-2); margin-bottom: var(--space-1); }
+.faction-bar .fb-track { height: 4px; background: var(--border); border-radius: var(--radius-pill); overflow: hidden; }
+.faction-bar .fb-fill { height: 100%; background: var(--accent); border-radius: var(--radius-pill); }
+
+/* ---------- footer ---------- */
+footer {
+  border-top: 1px solid var(--border-soft);
+  margin-top: var(--section-y-phone); padding: var(--space-6) 0;
+  color: var(--muted); font-size: var(--text-xs);
+}
+footer a { color: var(--accent); }
+footer p { margin: var(--space-1) 0; }
+/* External-link arrow mirrors in RTL. */
+[dir="rtl"] .icon-ext { transform: scaleX(-1); }
+
+/* ---------- print: the checklist is a natural print artifact ---------- */
+@media print {
+  .topbar, .tabbar, .toolbar, .hero, footer, .btn { display: none !important; }
+  /* Printing is linear: show every tab panel, not just the active one. */
+  [role="tabpanel"][hidden] { display: block !important; }
+  body { background: #fff; color: #000; }
+  .card, .panel, .metric, .missable-card { background: #fff; border-color: #999; box-shadow: none; }
+  .table-panel { max-height: none; overflow: visible; border: 0; }
+  .section { margin: 16px 0; }
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .metric-grid { grid-template-columns: 1fr; }
+  .save-chip { display: none !important; }
+  .container { width: min(var(--container-max), calc(100vw - var(--container-gutter-tablet) * 2)); }
+}
+@media (max-width: 760px) {
+  /* Icon-only reload button; its accessible name comes from data-i18n-aria. */
+  #btn-reload span { display: none; }
+  #btn-reload { padding: 0 var(--space-3); }
+}
+@media (max-width: 600px) {
+  .container { width: min(var(--container-max), calc(100vw - var(--container-gutter-phone) * 2)); }
+  .hero-card { padding: var(--space-8) var(--space-5); }
+  .ph-number { font-size: var(--text-2xl); }
+  /* Topbar must fit 320px: drop the decorative globe, tighten the select. */
+  .topbar .container { gap: var(--space-2); }
+  .lang-picker .icon { display: none; }
+  .lang-picker select { max-width: 9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- Monoline icon sprite (no emoji, no external assets) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-card" viewBox="0 0 24 24">
+    <rect x="6" y="3.5" width="12" height="17" rx="2"/>
+    <rect x="8.75" y="6.25" width="6.5" height="11.5" rx="1"/>
+  </symbol>
+  <symbol id="i-save" viewBox="0 0 24 24">
+    <path d="M5 5.5A1.5 1.5 0 0 1 6.5 4h9.6L19 7v11.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5z"/>
+    <path d="M8.5 4v4.5h7V4"/>
+    <rect x="8.5" y="13" width="7" height="7" rx="0.5"/>
+  </symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24">
+    <path d="M12 15.5V5"/>
+    <path d="m8 9 4-4 4 4"/>
+    <path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/>
+  </symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24">
+    <path d="M12 4.8 20.6 19.2H3.4z"/>
+    <path d="M12 10v4"/>
+    <circle cx="12" cy="16.9" r="0.4" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="m8.4 12.3 2.4 2.4 4.8-5.2"/>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/>
+  </symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24">
+    <path d="M7 4.5h10M7 19.5h10"/>
+    <path d="M8.2 4.5v2.6c0 2.6 3.8 3.6 3.8 4.9 0 1.3-3.8 2.3-3.8 4.9v2.6"/>
+    <path d="M15.8 4.5v2.6c0 2.6-3.8 3.6-3.8 4.9 0 1.3 3.8 2.3 3.8 4.9v2.6"/>
+  </symbol>
+  <symbol id="i-question" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M10.1 9.6a2 2 0 1 1 2.9 1.9c-.6.3-1 .8-1 1.5v.4"/>
+    <circle cx="12" cy="16.6" r="0.4" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-buy" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.5"/>
+    <circle cx="12" cy="12" r="4.25"/>
+  </symbol>
+  <symbol id="i-win" viewBox="0 0 24 24">
+    <path d="m5 5 14 14"/>
+    <path d="M19 5 5 19"/>
+    <circle cx="5" cy="5" r="1.4"/>
+    <circle cx="19" cy="5" r="1.4"/>
+  </symbol>
+  <symbol id="i-quest" viewBox="0 0 24 24">
+    <rect x="5.5" y="4.5" width="13" height="15" rx="2"/>
+    <path d="M9 9h6M9 12.5h6M9 16h3.5"/>
+  </symbol>
+  <symbol id="i-other" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="2.6"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24">
+    <rect x="9" y="9" width="11" height="11" rx="2"/>
+    <path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>
+  </symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M3.5 12h17"/>
+    <path d="M12 3.5c2.2 2.4 3.4 5.3 3.4 8.5s-1.2 6.1-3.4 8.5c-2.2-2.4-3.4-5.3-3.4-8.5S9.8 5.9 12 3.5z"/>
+  </symbol>
+  <symbol id="i-external" viewBox="0 0 24 24">
+    <path d="M14 5h5v5"/>
+    <path d="m19 5-8 8"/>
+    <path d="M19 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18V6.5A1.5 1.5 0 0 1 6.5 5H11"/>
+  </symbol>
+</svg>
+
+<header class="topbar">
+  <div class="container">
+    <div class="brand">
+      <svg class="icon brand-icon" aria-hidden="true"><use href="#i-card"/></svg>
+      <h1 data-i18n="app.title">GwentHunter</h1>
+    </div>
+    <div class="spacer"></div>
+    <span class="save-chip" id="save-chip" hidden data-i18n-title="topbar.loadedSave" title="Loaded save">
+      <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>
+      <span class="name" id="save-name"></span>
+    </span>
+    <button class="btn secondary" id="btn-reload" hidden data-i18n-aria="topbar.loadAnother" aria-label="Load another save">
+      <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+      <span data-i18n="topbar.loadAnother">Load another save</span>
+    </button>
+    <div class="lang-picker">
+      <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>
+      <label class="sr-only" for="lang-select" data-i18n="lang.label">Language</label>
+      <select id="lang-select"></select>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ============ upload hero ============ -->
+  <section class="hero" id="hero">
+    <div class="hero-card">
+      <h2 data-i18n="hero.h2">Which Gwent cards are you still missing?</h2>
+      <p class="lead" data-i18n="hero.lead">Drop in a Witcher&nbsp;3 save file and get the list of cards you still need for the <em>Collect ’Em All</em> achievement — with every merchant, player and quest that hands them out, plus warnings about cards you can permanently miss.</p>
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" data-i18n-aria="hero.uploadAria" aria-label="Upload a Witcher 3 save file">
+        <svg class="icon lg dz-icon" aria-hidden="true"><use href="#i-upload"/></svg>
+        <div><strong class="strong" data-i18n="hero.dropTitle">Drop your .sav file here</strong></div>
+        <p data-i18n="hero.dropAlt">or click to browse — files from Documents\The Witcher 3\gamesaves (Steam, GOG or Epic)</p>
+      </div>
+      <input class="file-input" type="file" id="file-input" tabindex="-1" accept=".sav,application/octet-stream">
+      <p class="fineprint">
+        <span data-i18n="hero.fineprint">Works with saves from the 4.0 next-gen update and the 5.0 Remastered edition.</span><br>
+        <span data-i18n="hero.privacy">Your save is parsed entirely in your browser — it never leaves this device.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ status ============ -->
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <!-- ============ results ============ -->
+  <div id="results" hidden>
+
+    <!-- Material 3 primary tabs: one view at a time (partitioned, not one
+         long scroll). 48px bar, 3px rounded indicator, ARIA tablist pattern. -->
+    <nav class="tabbar" id="tabbar" hidden role="tablist" data-i18n-aria="nav.sectionsAria" aria-label="Sections">
+      <button class="tab" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="sec-overview" data-tab="overview">
+        <span data-i18n="nav.overview">Overview</span>
+        <span class="tab-n warn-n" id="tab-warnings-n" hidden></span>
+      </button>
+      <button class="tab" id="tab-missing" type="button" role="tab" aria-selected="false" aria-controls="sec-missing" data-tab="missing">
+        <span data-i18n="nav.missing">Missing cards</span>
+        <span class="tab-n" id="tab-missing-n"></span>
+      </button>
+      <button class="tab" id="tab-route" type="button" role="tab" aria-selected="false" aria-controls="sec-route" data-tab="route">
+        <span data-i18n="nav.route">Route plan</span>
+      </button>
+      <button class="tab" id="tab-collection" type="button" role="tab" aria-selected="false" aria-controls="sec-collection" data-tab="collection">
+        <span data-i18n="nav.collection">Full collection</span>
+        <span class="tab-n" id="tab-collection-n"></span>
+      </button>
+    </nav>
+
+    <!-- ============ TAB: OVERVIEW (progress + warnings + incomplete) ============ -->
+    <section class="section" id="sec-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div id="sec-progress" data-i18n-aria="summary.achLabel" aria-label="Collection progress">
+        <div class="card progress-card">
+          <div class="ph-number"><span id="stat-ach">–</span><span class="ph-total" id="stat-ach-total"></span></div>
+          <div class="ph-info">
+            <div class="ph-label" data-i18n="summary.achLabel">Collect ’Em All achievement</div>
+            <div class="progress-track" id="ach-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="ach-fill"></div>
+            </div>
+            <div class="progress-label"><span id="ach-pct"></span><span id="ach-left"></span></div>
+          </div>
+        </div>
+        <div class="metric-grid">
+          <div class="metric danger">
+            <strong id="stat-missing">–</strong>
+            <span data-i18n="summary.missing">Cards missing</span>
+          </div>
+          <div class="metric warn">
+            <strong id="stat-incomplete">–</strong>
+            <span data-i18n="summary.incomplete">Incomplete copies</span>
+          </div>
+          <div class="metric" id="stat-missable-tile">
+            <strong id="stat-missable">–</strong>
+            <span data-i18n="summary.missable">Missable warnings</span>
+          </div>
+        </div>
+        <p class="fineprint" id="ach-note" hidden></p>
+        <div class="scope-row">
+          <label class="toggle"><input type="checkbox" id="tog-hos"> <span id="tog-hos-label">Hearts of Stone</span></label>
+          <label class="toggle"><input type="checkbox" id="tog-bw"> <span id="tog-bw-label">Blood and Wine</span></label>
+        </div>
+        <div id="warn-box" hidden></div>
+      </div>
+
+      <!-- missable warnings (urgent: right under the metrics) -->
+      <div id="sec-warnings" hidden>
+        <h2 class="sec-head">
+          <svg class="icon warn-icon" aria-hidden="true"><use href="#i-warn"/></svg>
+          <span data-i18n="missables.heading">Missable cards</span>
+          <span class="count" id="missables-count"></span>
+        </h2>
+        <div id="missables-list"></div>
+      </div>
+
+      <!-- incomplete copies (secondary: only unique cards matter) -->
+      <div id="sec-incomplete" hidden>
+        <h2 class="sec-head">
+          <span data-i18n="incomplete.heading">Incomplete cards</span>
+          <span class="count" id="incomplete-count"></span>
+        </h2>
+        <div class="panel"><div id="incomplete-list"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ TAB: MISSING CARDS ============ -->
+    <section class="section" id="sec-missing" role="tabpanel" aria-labelledby="tab-missing" hidden>
+      <h2 class="sec-head">
+        <span data-i18n="missing.heading">Cards you still need</span>
+        <span class="count" id="missing-count"></span>
+      </h2>
+      <div class="toolbar">
+        <input class="search" type="search" id="search" data-i18n-placeholder="missing.search" placeholder="Search card or place…" data-i18n-aria="missing.searchAria" aria-label="Search cards">
+        <div class="chips" id="deck-chips" role="group" data-i18n-aria="missing.deckAria" aria-label="Filter by deck"></div>
+        <div class="spacer"></div>
+        <span class="sr-only" id="copy-status" role="status"></span>
+        <button class="btn secondary" id="btn-copy">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
+          <span id="btn-copy-label" data-i18n="missing.copy">Copy checklist</span>
+        </button>
+      </div>
+      <div id="missing-list"></div>
+    </section>
+
+    <!-- ============ TAB: ROUTE PLAN ============ -->
+    <section class="section" id="sec-route" role="tabpanel" aria-labelledby="tab-route" hidden>
+      <h2 class="sec-head">
+        <span data-i18n="nav.route">Route plan</span>
+        <span class="count" data-i18n="route.sub">grouped by region — fewest cards first</span>
+      </h2>
+      <div id="route-list"></div>
+    </section>
+
+    <!-- ============ TAB: FULL COLLECTION ============ -->
+    <section class="section" id="sec-collection" role="tabpanel" aria-labelledby="tab-collection" hidden>
+      <div class="faction-bars" id="faction-bars"></div>
+      <div class="table-panel" tabindex="0" role="region" data-i18n-aria="all.tableAria" aria-label="Scrollable table">
+        <table class="collection" id="all-table">
+          <thead><tr>
+            <th scope="col"><span class="sr-only" data-i18n="all.cardImg">Card image</span></th>
+            <th scope="col" data-i18n="incomplete.card">Card</th>
+            <th scope="col" data-i18n="incomplete.deck">Deck</th>
+            <th scope="col" data-i18n="all.type">Type</th>
+            <th scope="col" data-i18n="all.source">Source</th>
+            <th scope="col" data-i18n="incomplete.copies">Copies</th>
+            <th scope="col" data-i18n="all.status">Status</th>
+          </tr></thead>
+          <tbody id="all-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    <p id="footer-p1"></p>
+    <p id="footer-p2"></p>
+  </div>
+</footer>
+
+<!-- Frontend only: plain classic scripts, no modules, no server needed.
+     catalog.js and i18n.js are generated by build.py. -->
+<script src="data/catalog.js"></script>
+<script src="data/i18n.js"></script>
+<script src="parser.js"></script>
+<script src="diff.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
