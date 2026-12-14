@@ -236,6 +236,8 @@ body.has-save .save-chip { display: inline-flex; }
 .gh-star:active { background-color: #2a313c; }
 .gh-star:focus-visible { outline: 2px solid #1f6feb; outline-offset: -2px; box-shadow: none; }
 .gh-star-icon { width: 16px; height: 16px; flex: none; fill: currentColor; stroke: none; color: #9198a1; overflow: visible; }
+/* Footer placement: breathing room above the two attribution lines' block. */
+footer .gh-star { margin-top: var(--space-4); }
 
 /* ---------- search field (kit recipe) ---------- */
 .search {
@@ -603,9 +605,6 @@ footer p { margin: var(--space-1) 0; }
   /* Icon-only reload button; its accessible name comes from data-i18n-aria. */
   #btn-reload span { display: none; }
   #btn-reload { padding: 0 var(--space-3); }
-  /* Icon-only star link too (GitHub collapses it the same way when narrow);
-     accessible name still comes from data-i18n-aria. */
-  #btn-star span { display: none; }
 }
 @media (max-width: 600px) {
   .container { width: min(var(--container-max), calc(100vw - var(--container-gutter-phone) * 2)); }
@@ -705,10 +704,6 @@ footer p { margin: var(--space-1) 0; }
       <svg class="icon brand-icon" aria-hidden="true"><use href="#i-card"/></svg>
       <h1 data-i18n="app.title">GwentHunter</h1>
     </div>
-    <a class="gh-star" id="btn-star" href="https://github.com/rottingcorpse/gwent-hunter" target="_blank" rel="noopener noreferrer" data-i18n-aria="topbar.star" aria-label="Star">
-      <svg class="gh-star-icon" aria-hidden="true"><use href="#i-star"/></svg>
-      <span data-i18n="topbar.star">Star</span>
-    </a>
     <div class="spacer"></div>
     <span class="save-chip" id="save-chip" hidden data-i18n-title="topbar.loadedSave" title="Loaded save">
       <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>
@@ -881,6 +876,10 @@ footer p { margin: var(--space-1) 0; }
   <div class="container">
     <p id="footer-p1"></p>
     <p id="footer-p2"></p>
+    <a class="gh-star" id="btn-star" href="https://github.com/rottingcorpse/gwent-hunter" target="_blank" rel="noopener noreferrer" data-i18n-aria="footer.star" aria-label="Star app on GitHub">
+      <svg class="gh-star-icon" aria-hidden="true"><use href="#i-star"/></svg>
+      <span data-i18n="footer.star">Star app on GitHub</span>
+    </a>
   </div>
 </footer>
 
